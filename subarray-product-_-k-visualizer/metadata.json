@@ -1,0 +1,5 @@
+{
+  "name": "Subarray Product < K Visualizer",
+  "description": "Interactive visualization of sliding window algorithm for LeetCode 713.",
+  "requestFramePermissions": []
+}
