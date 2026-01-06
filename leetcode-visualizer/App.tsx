@@ -390,6 +390,98 @@ const App: React.FC = () => {
     setIsPlaying(false);
   };
 
+  const randInt = (min: number, max: number) => {
+    const lo = Math.ceil(min);
+    const hi = Math.floor(max);
+    return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+  };
+
+  const randString = (len: number) => {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+    let out = '';
+    for (let i = 0; i < len; i++) out += alphabet[randInt(0, alphabet.length - 1)];
+    return out;
+  };
+
+  const toPythonLiteral = (value: any): string => {
+    if (value === null || value === undefined) return 'None';
+    if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '0';
+    if (typeof value === 'string') return JSON.stringify(value);
+    if (typeof value === 'boolean') return value ? 'True' : 'False';
+    if (Array.isArray(value)) return `[${value.map(toPythonLiteral).join(', ')}]`;
+    if (typeof value === 'object') {
+      const entries = Object.entries(value).map(([k, v]) => `${JSON.stringify(k)}: ${toPythonLiteral(v)}`);
+      return `{${entries.join(', ')}}`;
+    }
+    return 'None';
+  };
+
+  const randomValueForParam = (paramName: string) => {
+    const n = (paramName || '').toLowerCase();
+
+    const looksLikeString = n === 's' || n.includes('str') || n.includes('word') || n.includes('text') || n.includes('pattern');
+    const looksLikeGrid = n.includes('grid') || n.includes('matrix') || n.includes('board');
+    const looksLikeArray =
+      n === 'nums' ||
+      n.includes('nums') ||
+      n.includes('arr') ||
+      n.includes('array') ||
+      n.includes('heights') ||
+      n.includes('prices') ||
+      n.includes('values') ||
+      n.includes('costs') ||
+      n.includes('scores');
+
+    if (looksLikeGrid) {
+      const rows = randInt(2, 4);
+      const cols = randInt(2, 5);
+      const grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => randInt(0, 9)));
+      return grid;
+    }
+
+    if (looksLikeArray) {
+      const len = randInt(4, 8);
+      return Array.from({ length: len }, () => randInt(1, 9));
+    }
+
+    if (n.includes('edges') || n.includes('interval') || n.includes('queries')) {
+      const nodes = randInt(4, 7);
+      const pairs = randInt(3, 7);
+      return Array.from({ length: pairs }, () => {
+        const a = randInt(0, nodes - 1);
+        let b = randInt(0, nodes - 1);
+        if (b === a) b = (b + 1) % nodes;
+        return [a, b];
+      });
+    }
+
+    if (looksLikeString) {
+      return randString(randInt(4, 10));
+    }
+
+    if (n === 'k') return randInt(2, 15);
+    if (n === 'n' || n === 'm') return randInt(1, 12);
+    if (n.includes('target')) return randInt(1, 30);
+
+    return randInt(0, 30);
+  };
+
+  const buildRandomInputsText = (params: string[]) => {
+    if (params.length === 0) {
+      return `input = ${toPythonLiteral(Array.from({ length: randInt(4, 8) }, () => randInt(1, 9)))}`;
+    }
+
+    if (params.length === 1 && params[0] === 'inputs') {
+      const obj = {
+        nums: Array.from({ length: randInt(4, 8) }, () => randInt(1, 9)),
+        k: randInt(2, 20),
+      };
+      return `inputs = ${toPythonLiteral(obj)}`;
+    }
+
+    return params.map((p) => `${p} = ${toPythonLiteral(randomValueForParam(p))}`).join('\n');
+  };
+
   const handleGenerateTemplate = () => {
     setShareStatus(null);
     if (entryInfo.ambiguous) {
@@ -397,11 +489,10 @@ const App: React.FC = () => {
       return;
     }
     if (entryInfo.params.length > 0) {
-      applyHeaderInputs(buildTemplateText(entryInfo.params));
+      applyHeaderInputs(buildRandomInputsText(entryInfo.params));
       return;
     }
-    // Fallback: encourage JSON in a single-line input.
-    applyHeaderInputs('{"input": null}');
+    applyHeaderInputs(buildRandomInputsText([]));
   };
 
   return (
@@ -459,8 +550,8 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full md:w-auto">
-            <div className="relative flex-1 md:w-140">
+          <div className="flex items-start gap-3 w-full md:w-auto">
+            <div className="relative flex-1 md:w-80">
               <input
                 type="text"
                 value={headerInputsValue}
@@ -484,7 +575,7 @@ const App: React.FC = () => {
             <button
               onClick={handleGenerateTemplate}
               className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:bg-slate-700 text-white rounded-lg text-sm font-medium transition-all"
-              title="Fill a template for detected parameters"
+              title="Generate a random input for detected parameters"
             >
               <Sparkles size={16} />
               <span className="hidden sm:inline">AI Case</span>
