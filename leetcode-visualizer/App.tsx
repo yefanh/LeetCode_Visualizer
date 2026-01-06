@@ -525,7 +525,7 @@ const App: React.FC = () => {
       {/* Main column */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-slate-800 border-b border-slate-700 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4 sticky top-0 z-20 shadow-xl">
+        <header className="bg-slate-800 border-b border-slate-700 px-6 py-4 flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-4 sticky top-0 z-20 shadow-xl">
           <div className="flex items-center gap-3 min-w-0">
             <div className="lg:hidden">
               <Button
@@ -550,8 +550,8 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 w-full md:w-auto">
-            <div className="relative flex-1 md:w-80">
+          <div className="flex flex-wrap items-start md:items-center gap-3 w-full md:w-auto md:justify-end">
+            <div className="relative flex-1 min-w-64 md:w-80">
               <input
                 type="text"
                 value={headerInputsValue}
@@ -589,7 +589,7 @@ const App: React.FC = () => {
               onChange={(e) => void handleImportFile(e.target.files?.[0] ?? null)}
             />
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button onClick={handleRun} disabled={isRunning} title="Run Python and capture steps">
                 {isRunning ? 'Running…' : 'Run'}
               </Button>
